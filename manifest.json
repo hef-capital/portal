@@ -1,0 +1,10 @@
+{
+  "name": "HEF Capital Portal",
+  "short_name": "HEF Capital",
+  "description": "Housing & Enterprise Finance starter application portal",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": []
+}
