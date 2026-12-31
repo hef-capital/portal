@@ -1,0 +1,10 @@
+{
+  "appTitle": "HEF Capital Portal",
+  "maintenance": false,
+  "notice": "ফেসবুক/মেটায় কথা বলে Reference ID পাঠান। অ্যাপসে কোনো WhatsApp নম্বর নেই।",
+  "loanTypes": [
+    "Home Construction",
+    "Business Finance",
+    "Personal Loan"
+  ]
+}
