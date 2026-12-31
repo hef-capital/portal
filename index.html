@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HEF Capital — Housing & Enterprise Finance</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --text:#f8fafc; --muted:#94a3b8; --accent:#eab308; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); padding:20px; }
+    .wrap { max-width:680px; margin:0 auto; }
+    .hero { background:var(--card); padding:22px; border-radius:14px; border:1px solid #334155; }
+    .badge { display:inline-block; background:rgba(234,179,8,.15); color:var(--accent); padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    h1 { margin:10px 0 6px; font-size:24px; }
+    p { color:var(--muted); line-height:1.5; margin:0 0 14px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0; }
+    .box { background:#0b1220; padding:14px; border-radius:10px; border:1px solid #263449; }
+    label { display:block; font-size:13px; color:#cbd5e1; margin:10px 0 4px; }
+    input, select, textarea { width:100%; padding:11px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--text); }
+    button { width:100%; margin-top:14px; padding:13px; border:0; border-radius:10px; background:var(--accent); color:#0f172a; font-weight:700; font-size:15px; cursor:pointer; }
+    .note { font-size:12px; color:var(--muted); margin-top:12px; }
+    @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <span class="badge">HEF Capital • Starter Portal</span>
+      <h1>Housing & Enterprise Finance</h1>
+      <p>প্রথম ধাপে সীমিত অ্যামাউন্টের প্রাথমিক যাচাই ও রেফারেন্স তৈরি। চূড়ান্ত অনুমোদন WhatsApp ভেরিফিকেশনের পর।</p>
+
+      <div class="grid">
+        <div class="box"><strong>Home / Construction</strong><br><span class="note">বাড়ি ও সংস্কার সহায়তা</span></div>
+        <div class="box"><strong>Business Loan</strong><br><span class="note">ছোট ব্যবসার মূলধন</span></div>
+      </div>
+
+      <form id="loanForm">
+        <label for="name">পূর্ণ নাম</label>
+        <input id="name" required placeholder="আপনার নাম লিখুন" />
+
+        <label for="phone">WhatsApp নম্বর</label>
+        <input id="phone" required placeholder="01XXXXXXXXX" />
+
+        <div class="grid">
+          <div>
+            <label for="loanType">লোনের ধরন</label>
+            <select id="loanType">
+              <option value="Home / Construction">Home / Construction</option>
+              <option value="Business Loan">Business Loan</option>
+            </select>
+          </div>
+          <div>
+            <label for="amount">প্রয়োজনীয় পরিমাণ (Starter)</label>
+            <input id="amount" type="number" min="1000" required placeholder="যেমন: 25000" />
+          </div>
+        </div>
+
+        <label for="notes">সংক্ষিপ্ত নোট / এলাকা</label>
+        <textarea id="notes" rows="2" placeholder="শহর/এলাকা ও প্রয়োজনের সংক্ষিপ্ত তথ্য"></textarea>
+
+        <button type="submit">Reference তৈরি করে WhatsApp-এ পাঠান</button>
+      </form>
+
+      <p class="note">সতর্কতা: কোনো অগ্রিম/গোপন ফি ছাড়া যাচাই প্রক্রিয়া সম্পন্ন হয় না; ব্যক্তিগত NID বা সংবেদনশীল ছবি এই ফর্মে দেবেন না।</p>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
