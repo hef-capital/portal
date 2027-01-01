@@ -1,0 +1,81 @@
+-- ১. profiles টেবিলে Approve ও Note কলাম (না থাকলে যোগ হবে)
+alter table public.profiles
+  add column if not exists status text default 'pending',
+  add column if not exists admin_note text;
+
+-- ২. OTP কলাম: withdrawal_requests ও loan_transactions (মূল উত্তোলন টেবিল অনুযায়ী)
+alter table public.withdrawal_requests
+  add column if not exists otp_code text,
+  add column if not exists otp_status text default 'not_sent',
+  add column if not exists otp_sent_at timestamptz;
+
+alter table public.loan_transactions
+  add column if not exists otp_code text,
+  add column if not exists otp_status text default 'not_sent',
+  add column if not exists otp_sent_at timestamptz;
+
+-- ৩. user_messages টেবিল (না থাকলে তৈরি হবে)
+create table if not exists public.user_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  sender_uid uuid references auth.users(id),
+  message text not null,
+  is_read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+-- ৪. RLS ও অ্যাডমিন (09e8d37e-af9b-467e-9134-aa5487b9a18c) পলিসি
+alter table public.profiles enable row level security;
+alter table public.withdrawal_requests enable row level security;
+alter table public.loan_transactions enable row level security;
+alter table public.user_messages enable row level security;
+alter table public.account_requests enable row level security;
+alter table public.loan_applications enable row level security;
+alter table public.payment_receipts enable row level security;
+
+drop policy if exists "admin_all_profiles" on public.profiles;
+create policy "admin_all_profiles" on public.profiles
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "admin_all_withdrawal_requests" on public.withdrawal_requests;
+create policy "admin_all_withdrawal_requests" on public.withdrawal_requests
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "admin_all_loan_transactions" on public.loan_transactions;
+create policy "admin_all_loan_transactions" on public.loan_transactions
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "admin_all_user_messages" on public.user_messages;
+create policy "admin_all_user_messages" on public.user_messages
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "user_read_own_messages" on public.user_messages;
+create policy "user_read_own_messages" on public.user_messages
+  for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "admin_all_account_requests" on public.account_requests;
+create policy "admin_all_account_requests" on public.account_requests
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "admin_all_loan_applications" on public.loan_applications;
+create policy "admin_all_loan_applications" on public.loan_applications
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+
+drop policy if exists "admin_all_payment_receipts" on public.payment_receipts;
+create policy "admin_all_payment_receipts" on public.payment_receipts
+  for all
+  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
+  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
