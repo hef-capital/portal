@@ -1,10 +1,22 @@
 {
-  "name": "HEF Capital Portal",
-  "short_name": "HEF Capital",
-  "description": "Housing & Enterprise Finance starter application portal",
-  "start_url": "./",
+  "name": "HEF Admin Panel",
+  "short_name": "HEF Admin",
+  "description": "HEF Capital Admin Panel",
+  "start_url": "/portal/admin.html",
+  "scope": "/portal/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "icons": []
+  "icons": [
+    {
+      "src": "/portal/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/portal/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
 }
