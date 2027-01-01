@@ -1,81 +1,301 @@
--- ১. profiles টেবিলে Approve ও Note কলাম (না থাকলে যোগ হবে)
-alter table public.profiles
-  add column if not exists status text default 'pending',
-  add column if not exists admin_note text;
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HEF Admin Panel</title>
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1220; --card: #111a2e; --line: #23324d;
+      --text: #e5edf8; --muted: #94a3b8; --info: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    h1, h2, h3 { margin: 0 0 8px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input, select, button { border-radius: 8px; border: 1px solid var(--line); background: #0b1220; color: var(--text); padding: 10px 12px; font-size: 14px; }
+    input, select { width: 100%; }
+    button { cursor: pointer; font-weight: 600; width: auto; }
+    .btn-green { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-warn { background: #d97706; border-color: #d97706; color: #fff; }
+    .btn-red { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .btn-info { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab.active { outline: 2px solid var(--info); }
+    .hidden { display: none; }
+    .item { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #0d1627; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #1e293b; margin-left: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    #statusBar { margin-bottom: 10px; font-size: 13px; color: var(--info); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h1>HEF Admin Panel</h1>
+          <div class="muted">Project: lztguljgyevjdcvqdzkc</div>
+        </div>
+        <button id="logoutBtn" class="btn-red hidden" onclick="logout()">লগআউট</button>
+      </div>
+    </div>
 
--- ২. OTP কলাম: withdrawal_requests ও loan_transactions (মূল উত্তোলন টেবিল অনুযায়ী)
-alter table public.withdrawal_requests
-  add column if not exists otp_code text,
-  add column if not exists otp_status text default 'not_sent',
-  add column if not exists otp_sent_at timestamptz;
+    <div id="statusBar"></div>
 
-alter table public.loan_transactions
-  add column if not exists otp_code text,
-  add column if not exists otp_status text default 'not_sent',
-  add column if not exists otp_sent_at timestamptz;
+    <div id="loginBox" class="card">
+      <h2>অ্যাডমিন লগইন</h2>
+      <div class="grid-2" style="margin-bottom: 10px;">
+        <input id="emailInput" type="email" placeholder="Admin Email" value="mstkohinur2012@gmail.com" />
+        <input id="passwordInput" type="password" placeholder="Password" />
+      </div>
+      <button class="btn-green" onclick="login()">লগইন করুন</button>
+    </div>
 
--- ৩. user_messages টেবিল (না থাকলে তৈরি হবে)
-create table if not exists public.user_messages (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  sender_uid uuid references auth.users(id),
-  message text not null,
-  is_read boolean not null default false,
-  created_at timestamptz not null default now()
-);
+    <div id="dashBox" class="hidden">
+      <div class="tabs">
+        <button class="tab active" data-tab="profiles" onclick="switchTab('profiles')">প্রোফাইল ও Approve</button>
+        <button class="tab" data-tab="otp" onclick="switchTab('otp')">OTP ব্যবস্থাপনা</button>
+        <button class="tab" data-tab="requests" onclick="switchTab('requests')">আবেদন ও রিসিট</button>
+        <button class="tab" data-tab="messages" onclick="switchTab('messages')">মেসেজ</button>
+        <button class="tab" data-tab="logs" onclick="switchTab('logs')">অডিট লগ</button>
+      </div>
 
--- ৪. RLS ও অ্যাডমিন (09e8d37e-af9b-467e-9134-aa5487b9a18c) পলিসি
-alter table public.profiles enable row level security;
-alter table public.withdrawal_requests enable row level security;
-alter table public.loan_transactions enable row level security;
-alter table public.user_messages enable row level security;
-alter table public.account_requests enable row level security;
-alter table public.loan_applications enable row level security;
-alter table public.payment_receipts enable row level security;
+      <div id="panel-profiles" class="card">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3>প্রোফাইল তালিকা</h3>
+          <button class="btn-info" onclick="loadProfiles()">রিফ্রেশ</button>
+        </div>
+        <div id="profilesList"></div>
+      </div>
 
-drop policy if exists "admin_all_profiles" on public.profiles;
-create policy "admin_all_profiles" on public.profiles
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+      <div id="panel-otp" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3>OTP ব্যবস্থাপনা</h3>
+          <select id="otpTableSelect" onchange="loadOtpRows()" style="max-width: 240px;">
+            <option value="withdrawal_requests">withdrawal_requests</option>
+            <option value="loan_transactions">loan_transactions</option>
+          </select>
+          <button class="btn-info" onclick="loadOtpRows()">রিফ্রেশ</button>
+        </div>
+        <div id="otpList"></div>
+      </div>
 
-drop policy if exists "admin_all_withdrawal_requests" on public.withdrawal_requests;
-create policy "admin_all_withdrawal_requests" on public.withdrawal_requests
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+      <div id="panel-requests" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3>আবেদন ও পেমেন্ট রিসিট</h3>
+          <select id="reqTableSelect" onchange="loadRequests()" style="max-width: 240px;">
+            <option value="account_requests">account_requests</option>
+            <option value="loan_applications">loan_applications</option>
+            <option value="payment_receipts">payment_receipts</option>
+          </select>
+          <button class="btn-info" onclick="loadRequests()">রিফ্রেশ</button>
+        </div>
+        <div id="reqList"></div>
+      </div>
 
-drop policy if exists "admin_all_loan_transactions" on public.loan_transactions;
-create policy "admin_all_loan_transactions" on public.loan_transactions
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+      <div id="panel-messages" class="card hidden">
+        <h3>মেসেজ পাঠান</h3>
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <input id="msgUserId" placeholder="Customer user_id (UUID)" />
+          <input id="msgText" placeholder="মেসেজ লিখুন..." />
+        </div>
+        <button class="btn-green" onclick="sendMessage()">মেসেজ পাঠান</button>
+        <div id="messagesList" style="margin-top: 12px;"></div>
+      </div>
 
-drop policy if exists "admin_all_user_messages" on public.user_messages;
-create policy "admin_all_user_messages" on public.user_messages
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+      <div id="panel-logs" class="card hidden">
+        <div class="row" style="justify-content: space-between; margin-bottom: 10px;">
+          <h3>অডিট লগস</h3>
+          <button class="btn-info" onclick="loadAuditLogs()">রিফ্রেশ</button>
+        </div>
+        <div id="logsList"></div>
+      </div>
+    </div>
+  </div>
 
-drop policy if exists "user_read_own_messages" on public.user_messages;
-create policy "user_read_own_messages" on public.user_messages
-  for select
-  using (auth.uid() = user_id);
+  <script>
+    const SUPABASE_URL = "https://lztguljgyevjdcvqdzkc.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vcB2r7mwPNOPBXyAc254pQ_F3Fd6_Vp";
+    const ADMIN_UID = "09e8d37e-af9b-467e-9134-aa5487b9a18c";
 
-drop policy if exists "admin_all_account_requests" on public.account_requests;
-create policy "admin_all_account_requests" on public.account_requests
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-drop policy if exists "admin_all_loan_applications" on public.loan_applications;
-create policy "admin_all_loan_applications" on public.loan_applications
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("statusBar");
+      el.style.color = isErr ? "#f87171" : "#38bdf8";
+      el.textContent = msg;
+    }
 
-drop policy if exists "admin_all_payment_receipts" on public.payment_receipts;
-create policy "admin_all_payment_receipts" on public.payment_receipts
-  for all
-  using (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid)
-  with check (auth.uid() = '09e8d37e-af9b-467e-9134-aa5487b9a18c'::uuid);
+    async function login() {
+      const email = document.getElementById("emailInput").value.trim();
+      const password = document.getElementById("passwordInput").value;
+      setStatus("লগইন হচ্ছে...");
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return setStatus("লগইন ব্যর্থ: " + error.message, true);
+      checkAdminSession(data.session);
+    }
+
+    async function logout() {
+      await sb.auth.signOut();
+      document.getElementById("dashBox").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("loginBox").classList.remove("hidden");
+      setStatus("লগআউট সম্পন্ন।");
+    }
+
+    async function checkAdminSession(session) {
+      if (!session || !session.user) return;
+      if (session.user.id !== ADMIN_UID) {
+        setStatus("এই অ্যাকাউন্ট অ্যাডমিন নয়।", true);
+        await sb.auth.signOut();
+        return;
+      }
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("dashBox").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      setStatus("অ্যাডমিন হিসেবে যুক্ত: " + session.user.email);
+      loadProfiles();
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["profiles", "otp", "requests", "messages", "logs"].forEach(t => {
+        document.getElementById("panel-" + t).classList.toggle("hidden", t !== name);
+      });
+      if (name === "profiles") loadProfiles();
+      if (name === "otp") loadOtpRows();
+      if (name === "requests") loadRequests();
+      if (name === "messages") loadMessages();
+      if (name === "logs") loadAuditLogs();
+    }
+
+    async function loadProfiles() {
+      const { data, error } = await sb.from("profiles").select("*").limit(50);
+      if (error) return setStatus("প্রোফাইল এরর: " + error.message, true);
+      document.getElementById("profilesList").innerHTML = (data || []).map(p => {
+        const id = p.id || p.user_id;
+        return `
+          <div class="item">
+            <div><strong>${p.full_name || p.email || id}</strong> <span class="badge">${p.status || "pending"}</span></div>
+            <div class="muted">ID: ${id}</div>
+            <div class="row" style="margin-top:8px;">
+              <input id="note-${id}" placeholder="Admin note" value="${p.admin_note || ""}" style="max-width:260px;" />
+              <button class="btn-green" onclick="updateProfileStatus('${id}', 'approved')">Approve</button>
+              <button class="btn-red" onclick="updateProfileStatus('${id}', 'rejected')">Reject</button>
+              <button class="btn-info" onclick="fillMsgUser('${id}')">মেসেজ</button>
+            </div>
+          </div>
+        `;
+      }).join("") || "<div class='muted'>কোনো প্রোফাইল নেই।</div>";
+    }
+
+    async function updateProfileStatus(id, status) {
+      const note = document.getElementById("note-" + id)?.value || "";
+      const { error } = await sb.from("profiles").update({ status, admin_note: note }).eq("id", id);
+      if (error) return setStatus("আপডেট ব্যর্থ: " + error.message, true);
+      setStatus("প্রোফাইল আপডেট হয়েছে: " + status);
+      loadProfiles();
+    }
+
+    function fillMsgUser(id) {
+      document.getElementById("msgUserId").value = id;
+      switchTab("messages");
+    }
+
+    async function loadOtpRows() {
+      const table = document.getElementById("otpTableSelect").value;
+      const { data, error } = await sb.from(table).select("*").limit(50);
+      if (error) return setStatus("OTP লোড এরর: " + error.message, true);
+      document.getElementById("otpList").innerHTML = (data || []).map(row => `
+        <div class="item">
+          <div><strong>${table} #${row.id}</strong> <span class="badge">${row.otp_status || "not_sent"}</span></div>
+          <div class="muted">User: ${row.user_id || "-"} | Status: ${row.status || "-"}</div>
+          <div class="row" style="margin-top:8px;">
+            <input id="otp-${row.id}" placeholder="OTP কোড" value="${row.otp_code || ""}" style="max-width:180px;" />
+            <button class="btn-warn" onclick="saveOtp('${table}', '${row.id}')">OTP সেভ</button>
+          </div>
+        </div>
+      `).join("") || "<div class='muted'>কোনো রেকর্ড নেই।</div>";
+    }
+
+    async function saveOtp(table, id) {
+      const code = document.getElementById("otp-" + id)?.value.trim();
+      if (!code) return setStatus("OTP কোড লিখুন।", true);
+      const { error } = await sb.from(table).update({
+        otp_code: code,
+        otp_status: "sent",
+        otp_sent_at: new Date().toISOString()
+      }).eq("id", id);
+      if (error) return setStatus("OTP সেভ ব্যর্থ: " + error.message, true);
+      setStatus("OTP সেভ হয়েছে।");
+      loadOtpRows();
+    }
+
+    async function loadRequests() {
+      const table = document.getElementById("reqTableSelect").value;
+      const { data, error } = await sb.from(table).select("*").limit(50);
+      if (error) return setStatus("লোড এরর: " + error.message, true);
+      document.getElementById("reqList").innerHTML = (data || []).map(r => `
+        <div class="item">
+          <div><strong>#${r.id}</strong> <span class="badge">${r.status || "pending"}</span></div>
+          <div class="muted">User: ${r.user_id || "-"}</div>
+          <div class="row" style="margin-top:8px;">
+            <button class="btn-green" onclick="updateReqStatus('${table}', '${r.id}', 'approved')">Approve</button>
+            <button class="btn-red" onclick="updateReqStatus('${table}', '${r.id}', 'rejected')">Reject</button>
+          </div>
+        </div>
+      `).join("") || "<div class='muted'>কোনো রেকর্ড নেই।</div>";
+    }
+
+    async function updateReqStatus(table, id, status) {
+      const { error } = await sb.from(table).update({ status }).eq("id", id);
+      if (error) return setStatus("আপডেট ব্যর্থ: " + error.message, true);
+      setStatus("স্ট্যাটাস আপডেট হয়েছে: " + status);
+      loadRequests();
+    }
+
+    async function sendMessage() {
+      const user_id = document.getElementById("msgUserId").value.trim();
+      const message = document.getElementById("msgText").value.trim();
+      if (!user_id || !message) return setStatus("user_id ও মেসেজ দিন।", true);
+      const { data: { session } } = await sb.auth.getSession();
+      const { error } = await sb.from("user_messages").insert({
+        user_id,
+        sender_uid: session?.user?.id || ADMIN_UID,
+        message
+      });
+      if (error) return setStatus("মেসেজ যায়নি: " + error.message, true);
+      document.getElementById("msgText").value = "";
+      setStatus("মেসেজ পাঠানো হয়েছে।");
+      loadMessages();
+    }
+
+    async function loadMessages() {
+      const { data, error } = await sb.from("user_messages").select("*").order("created_at", { ascending: false }).limit(30);
+      if (error) return setStatus("মেসেজ লোড এরর: " + error.message, true);
+      document.getElementById("messagesList").innerHTML = (data || []).map(m => `
+        <div class="item">
+          <div><strong>To: ${m.user_id}</strong> <span class="muted">${m.created_at || ""}</span></div>
+          <div>${m.message}</div>
+        </div>
+      `).join("") || "<div class='muted'>কোনো মেসেজ নেই।</div>";
+    }
+
+    async function loadAuditLogs() {
+      const { data, error } = await sb.from("audit_logs").select("*").limit(30);
+      if (error) return setStatus("লগ লোড এরর: " + error.message, true);
+      document.getElementById("logsList").innerHTML = (data || []).map(l => `
+        <div class="item"><pre style="margin:0;white-space:pre-wrap;">${JSON.stringify(l, null, 2)}</pre></div>
+      `).join("") || "<div class='muted'>কোনো লগ নেই।</div>";
+    }
+
+    sb.auth.getSession().then(({ data }) => checkAdminSession(data.session));
+  </script>
+</body>
+</html>
