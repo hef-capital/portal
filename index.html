@@ -171,6 +171,13 @@
     }
     .otp-row > div { flex: 1 1 180px; }
     .otp-row > button { width: auto; min-width: 140px; }
+    .auth-card { max-width: 460px; margin: 24px auto; padding: 20px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.auth-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.auth-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.auth-form { display: flex; flex-direction: column; gap: 10px; }
+.captcha-row { display: flex; align-items: center; gap: 10px; }
+#captchaCanvas { border-radius: 8px; border: 1px solid var(--line); background: #162440; }
+.hidden { display: none !important; }
   </style>
 </head>
 <body>
@@ -184,33 +191,50 @@
     </div>
 
     <!-- Registration -->
-    <section id="regSection" class="card">
-      <h2 style="margin:0 0 6px;">রেজিস্ট্রেশন</h2>
-      <div class="muted">প্রাথমিক তথ্য দিয়ে অ্যাকাউন্ট খুলুন; প্রোফাইলে গিয়ে নিজের পছন্দের ব্যাংক ও এনআইডি যুক্ত করুন।</div>
-      <form id="regForm" style="margin-top:12px;">
-        <div class="row two">
-          <div>
-            <label>পূর্ণ নাম (NID অনুযায়ী)</label>
-            <input id="regName" required placeholder="যেমন: মো. বোরহান উদ্দিন" />
-          </div>
-          <div>
-            <label>মোবাইল নম্বর</label>
-            <input id="regPhone" required placeholder="01XXXXXXXXX" />
-          </div>
-        </div>
-        <div class="row two" style="margin-top:10px;">
-          <div>
-            <label>NID নম্বর</label>
-            <input id="regNid" required placeholder="১০ বা ১৭ সংখ্যার NID" />
-          </div>
-          <div>
-            <label>ডিফল্ট ব্যাংক / মাধ্যম</label>
-            <select id="regMethod" class="bank-select"></select>
-          </div>
-        </div>
-        <button type="submit" class="primary" style="margin-top:14px;">রেজিস্ট্রেশন নাও</button>
-      </form>
-    </section>
+    <section id="authSection" class="auth-card">
+  <div class="auth-top-bar">
+    <span class="badge">কম সুদে সহজ লোন</span>
+    <button type="button" id="installAppBtn" class="btn-secondary">অ্যাপ ইনস্টল করুন</button>
+  </div>
+
+  <h2>HEF Capital Portal</h2>
+  <p class="muted">লিংক খুলে অ্যাপ ইনস্টল করতে পারেন; নিচে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন।</p>
+
+  <div class="auth-switch">
+    <button type="button" id="showLoginBtn" class="btn-primary">লগইন করুন</button>
+    <button type="button" id="showRegisterBtn" class="btn-secondary">নতুন অ্যাকাউন্ট খুলুন</button>
+  </div>
+
+  <form id="loginForm" class="auth-form">
+    <label for="loginPhone">মোবাইল নাম্বার</label>
+    <input id="loginPhone" type="tel" placeholder="01XXXXXXXXX" required />
+
+    <label for="loginPassword">পাসওয়ার্ড (৬ সংখ্যা)</label>
+    <input id="loginPassword" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" required />
+
+    <button type="submit" class="btn-primary">লগইন করুন</button>
+  </form>
+
+  <form id="regForm" class="auth-form hidden">
+    <label for="regName">নাম</label>
+    <input id="regName" type="text" placeholder="আপনার পূর্ণ নাম" required />
+
+    <label for="regPhone">মোবাইল নাম্বার</label>
+    <input id="regPhone" type="tel" placeholder="01XXXXXXXXX" required />
+
+    <label for="regPassword">পাসওয়ার্ড (৬ সংখ্যা)</label>
+    <input id="regPassword" type="password" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার পাসওয়ার্ড" required />
+
+    <label for="regCodeInput">৬ সংখ্যার কোড (ঝাপসা কোড দেখে লিখুন)</label>
+    <div class="captcha-row">
+      <canvas id="captchaCanvas" width="180" height="48"></canvas>
+      <button type="button" id="refreshCaptchaBtn" class="btn-secondary">নতুন কোড</button>
+    </div>
+    <input id="regCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="৬ সংখ্যার কোড" required />
+
+    <button type="submit" class="btn-primary">রেজিস্ট্রেশন</button>
+  </form>
+</section>
 
     <!-- Dashboard -->
     <section id="dashSection" class="hidden">
